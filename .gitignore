@@ -1,0 +1,21 @@
+# Local scan reports & sensitive outputs (NEVER commit)
+reports/
+audit-report-*
+privacy-report-*
+*.log
+*.bak
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# macOS & Editor
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+.env
+.env.*
