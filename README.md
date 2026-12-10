@@ -1,12 +1,29 @@
+<div align="center">
+
+<img src="./docs/assets/logo.png" width="140" alt="anti-porn-skill logo" />
+
 # 扫黄 Skill (`anti-porn-skill`)
 
-在笔记本上扫完 `780,394` 个文件后，结果跟我想的不一样：硬盘里一个涉黄视频都没有，真正的漏洞藏在半年没打开过的 Chrome 书签里，而且它们分别被塞在名字完全正常的文件夹中——只要别人借电脑时在地址栏敲两个字母，联想框就会把这些书签直接弹出来。
+**在别人借你 Mac 或会议室投屏前，先把地址栏和角落里的社死炸弹排干净（严格只读 · 绝不乱删）**
+
+![macOS](https://img.shields.io/badge/macOS-12%2B-0f172a?style=flat-square&logo=apple&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10%2B%20%7C%20Zero%20Deps-2563eb?style=flat-square&logo=python&logoColor=white)
+![Mode](https://img.shields.io/badge/Mode-Strictly%20Read--Only-16a34a?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-475569?style=flat-square)
+
+[社死现场](#第一版扫描差点把工程毁掉906-的误报从哪来) · [报告截图](#为什么推翻了第一版大而全的可视化看板) · [四个隐藏坑](#mac-上真正容易漏掉的几个坑) · [扫描清单](#这个-skill-具体会扫哪些地方) · [安装与使用](#安装运行与验证)
+
+</div>
+
+---
+
+在笔记本上扫完 `780,394` 个文件后，结果跟我想的不一样：硬盘里一个涉黄视频都没有，真正的漏洞藏在半年没打开过的 Chrome 书签里——它们分别被塞在名字完全正常的文件夹中，只要会议室投屏时你在地址栏敲一个字母 `p`，联想框就会在同事注视下把这些陈年书签弹到投影幕布上。
+
+![投屏地址栏社死瞬间](./docs/assets/meme-screenshare.png)
 
 我写这个工具给经常把 Mac 借人、投屏演示或送修的开发者与重度 Mac 用户看。你早知道怎么清空 `~/Downloads` 和浏览器历史，但你缺一套只读审计脚本，在不碰坏工作代码库和素材盘的前提下，把「别人按 `Cmd+Shift+.` 或敲地址栏就能看到的残留」拎出来，并老实告诉你系统到底还有哪些地方没权扫描。
 
 **核心判断只有一条：个人隐私审计工具绝不能提供自动删除，必须严格只读，并把系统权限盲区摊在结果第一屏。** 因为我在真实 Mac 上跑第一版全盘扫描时，首次命中的 `128` 项里足足有 `116` 项是误报（占比 `90.6%`），任何“一键清理”脚本都会顺手把工程素材和软件安装包一起毁掉。
-
-![离线可视化决策报告预览](./docs/assets/report-preview.png)
 
 ---
 
@@ -31,6 +48,8 @@
 
 很多人只盯着显眼的 `.mp4`，实际最容易暴露隐私的却是清理不彻底的系统与应用副产物。在写和测这套流程的过程中，我踩实了四个最隐蔽的坑：
 
+![自以为藏得很好 vs 现实](./docs/assets/meme-study-folder.png)
+
 ### 1. macOS 扩展属性留着原始下载网址，而 Python 标准库读不到它
 
 就算你把视频重命名成 `会议记录.mp4`，macOS 下载文件时写进扩展属性 `com.apple.metadata:kMDItemWhereFroms` 里的原始域名 URL 依然还在。但跑在 macOS 上的 Python 压根没有 `os.getxattr`，所以脚本里直接通过 `ctypes` 调用 `/usr/lib/libSystem.B.dylib` 的 `getxattr`（强制带 `XATTR_NOFOLLOW = 0x0001` 防止跟踪符号链接），并用 `plistlib` 解析来源 URL。
@@ -48,15 +67,17 @@ Safari、Chrome 或 Firefox 开着时，直接用普通方式打开 `History` �
 
 ### 4. 改扩展名和建 `.` 隐藏目录都防不住人，只有加密映像靠谱
 
-我不建议任何人用“把 `.mp4` 改成 `.dat`”或“建一个 `.secret` 目录”来藏文件。前一种方法只要看一眼文件体积和前 `16` 字节魔数就能直接拆穿，后一种方法在 Finder 里按一下 `Cmd + Shift + .` 就会原形毕露。如果真的不想彻底删掉某些文件，最稳妥的做法是用系统「磁盘工具」或 `hdiutil` 建一个带 AES-256 密码的 `.sparsebundle` 加密映像，把明文或导出的书签备份塞进去后再删掉原文件——没密码谁也打不开，想要时挂载映像就能恢复。
+很多男生习惯把 `.mp4` 改成 `report.dat`，或者塞进 `Study_2026` 和 `.hidden` 目录，觉得自己稳如老狗。实际上前一种做法看一眼体积和前 `16` 字节魔数就会穿帮，后一种做法别人借你 Mac 随手按一下 `Cmd + Shift + .` 就全飘在屏幕上了。如果真不想彻底删掉某些文件，最稳妥的做法是用系统「磁盘工具」或 `hdiutil` 建一个带 AES-256 密码的 `.sparsebundle` 加密映像，把明文或导出的书签备份塞进去后再删掉原文件——没密码谁也打不开，想要时挂载映像就能恢复。
 
 ---
 
 ## 为什么推翻了第一版“大而全”的可视化看板
 
-我最初生成的可视化报告做成了包含 4 个 KPI 卡片、10 大区域覆盖矩阵、柱状图和三大标签页的仪表盘，结果自己看了一遍就决定全部删掉重写。没人会打开一份隐私报告来欣赏「`116` 项误报分别占多少 GB」，花哨的图表只会把真正要处理的内容淹没掉。
+我最初生成的可视化报告做成了包含 4 个 KPI 卡片、10 大区域覆盖矩阵、柱状图和三大标签页的仪表盘，结果自己看了一遍就决定全部删掉重写。没人会打开一份隐私报告来欣赏「`116` 项误报分别占多少 GB」，多余的图表只会把真正要处理的内容淹没掉。
 
-所以现在的离线 HTML 报告（就是开头截图那版）只保留三块内容：
+![离线可视化决策报告预览](./docs/assets/report-preview.png)
+
+所以现在的离线 HTML 报告只保留三块内容：
 
 1. **🔴 已发现的涉黄/敏感内容与精确位置**：按分类和书签文件夹直接列出标题、网址、本地路径和命中原因；
 2. **⚠️ 未查找的部分（权限盲区与跳过卷）**：因为未授权终端「完全磁盘访问权限（Full Disk Access）」而被 macOS TCC 拦截的路径——包括 `~/Library/Safari/History.db`、`Photos.sqlite`（含照片库「已隐藏」相簿）、Apple 备忘录 `NoteStore.sqlite`、`~/.Trash` 与外接盘 `.Trashes`——必须和跳过扫描的网络盘一起明明白白列在第二栏，否则用户会误以为那些地方已经扫干净了；
@@ -125,4 +146,4 @@ python3 -B .agents/skills/privacy-content-audit/scripts/scan_privacy.py --self-t
 python3 -B -m unittest discover -s .agents/skills/privacy-content-audit/scripts -p "test_*.py" -v
 ```
 
-想扩充词库、番号前缀或工作目录白名单，直接改 [rules.json](./.agents/skills/privacy-content-audit/references/rules.json) 即可；本项目采用 [MIT](./LICENSE) 协议开源。
+想扩充词库、把某类软件的误报文件加进白名单，或者补充新的国产/海外下载器缓存路径，欢迎直接改 [rules.json](./.agents/skills/privacy-content-audit/references/rules.json) 提 PR；本项目采用 [MIT](./LICENSE) 协议开源。
